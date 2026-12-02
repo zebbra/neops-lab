@@ -172,6 +172,10 @@ services:
       # Workflow manager (monitor app) served by the workflow-engine-client
       # service above, published on host port LAB_MONITOR_PORT.
       FRONTEND_WORKFLOW_MANAGER_URL: "http://localhost:${LAB_MONITOR_PORT:?set it or drive compose through make}"
+      # The web client's own Workflow Manager (`/workflow-manager`) calls the
+      # engine from the browser, on the host port the engine is published on.
+      # An image without it ignores the variable.
+      FRONTEND_WORKFLOW_ENGINE_URL: "http://localhost:${LAB_ENGINE_PORT:?set it or drive compose through make}"
     ports:
       - "${LAB_WEB_PORT:?set it or drive compose through make}:8080"
     depends_on:
