@@ -77,6 +77,25 @@ def test_cors_origins_name_published_ports():
         assert match.group(1) in published, f"{origin} names {match.group(1)}, which no service publishes"
 
 
+def test_web_client_calls_the_engine_this_lab_publishes():
+    """The web client's Workflow Manager calls the engine from the browser, so
+    its address is the host port the engine service publishes on."""
+    url = _env(_service("web_client"), "FRONTEND_WORKFLOW_ENGINE_URL")
+    match = re.fullmatch(rf"http://localhost:{PORT_VAR}", url)
+    assert match, f"{url} names no published port variable"
+    assert match.group(1) in _host_ports(_service("workflow_engine")), f"workflow_engine publishes no {match.group(1)}"
+
+
+def test_engine_answers_the_web_client_origin():
+    """Those calls carry the web client's origin, and the engine answers only
+    the origins NEOPS_CORS_ORIGINS lists."""
+    origins = _env(_service("workflow_engine"), "NEOPS_CORS_ORIGINS").split(",")
+    web_ports = _host_ports(_service("web_client"))
+    assert web_ports, "web_client publishes no port"
+    allowed = [var for origin in origins for var in re.findall(rf"^http://localhost:{PORT_VAR}$", origin)]
+    assert web_ports[0] in allowed, f"NEOPS_CORS_ORIGINS lists no origin on {web_ports[0]}"
+
+
 def test_monitor_config_is_mounted_where_the_app_reads_it():
     """`static/config.js` is the assets path src/app.html loads at boot."""
     monitor = _service("workflow-engine-client")
