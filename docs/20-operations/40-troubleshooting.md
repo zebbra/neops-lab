@@ -370,10 +370,10 @@ With `CLAB_NATIVE` (a host binary) the classic failure is *"This containerlab co
 
 ---
 
-## The monitor app says `This engine stores no logs`
+## The Workflow Manager says `This engine stores no logs`
 
 The engine keeps queryable logs only when it has a log store; without one it
-logs to stdout and the monitor app's log views stay empty. The lab gives it
+logs to stdout and the Workflow Manager's log views stay empty. The lab gives it
 one: the `victorialogs` service, with `NEOPS_LOG_BACKEND=victorialogs` and
 `NEOPS_LOG_URL=http://victorialogs:9428` on `workflow_engine`. If you still see
 the message:

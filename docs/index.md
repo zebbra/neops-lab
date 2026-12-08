@@ -8,7 +8,7 @@ tags: [overview, concept]
 
 *A turn-key **local** multi-vendor lab: containerised routers and switches with real point-to-point wiring, provisioned by [containerlab](https://containerlab.dev), plus the full NeOps control plane on docker compose.*
 
-`neops-lab` gives you the whole platform on one machine. The control plane — CMS, workflow engine, monitor app, web client, worker — runs as containers; the devices attach to the same `lab-net` bridge (`172.30.0.0/24`) at fixed management IPs, so the worker can SSH to them exactly the way it would reach real hardware. Four make targets later, **one `Device` row per device — each with its interfaces — appears in the web client.**
+`neops-lab` gives you the whole platform on one machine. The control plane — CMS, workflow engine, web client, worker — runs as containers; the devices attach to the same `lab-net` bridge (`172.30.0.0/24`) at fixed management IPs, so the worker can SSH to them exactly the way it would reach real hardware. Four make targets later, **one `Device` row per device — each with its interfaces — appears in the web client.**
 
 Which network you get is a **scenario**. The default, `wan-and-fabric`, is 10 FRRouting routers plus a 5-node Nokia SR Linux fabric; `frr-only` is the same FRR network without the SR Linux nodes, and boots in a fraction of the time. `make scenarios` lists them, `SCENARIO=<name>` selects one, and [Scenarios](30-scenarios/index.md) explains how to add your own.
 
@@ -96,7 +96,6 @@ graph TB
     subgraph cp["Control plane — docker compose"]
       cms["CMS<br/>neops-cms-free<br/>:8001"]
       engine["Workflow engine<br/>:3030"]
-      monitor["Monitor app<br/>:3031"]
       wc["Web client<br/>:8080"]
       worker["Worker<br/>neops-worker-sdk"]
       boot["lab_bootstrap<br/>one-shot"]
@@ -110,7 +109,7 @@ graph TB
   end
 
   wc --> cms
-  monitor --> engine
+  wc --> engine
   engine --> cms
   boot -- "POST /workflow-definition/publish" --> engine
   worker -- "poll blackboard" --> engine
@@ -131,7 +130,7 @@ Run [the quickstart](getting-started/20-quickstart.md) and you get:
 | URL | What it is |
 |---|---|
 | <http://localhost:8080/> | Web client — the entity browser where the scenario's devices show up |
-| <http://localhost:3031> | Monitor app — workflow authoring and execution monitoring |
+| <http://localhost:8080/workflow-manager> | Workflow Manager — workflow authoring and execution monitoring |
 | <http://localhost:3030> | Workflow engine REST API |
 | <http://localhost:8001/admin/> | CMS Django admin (`neops` / `neops`) |
 | <http://localhost:8001/graphql> | CMS GraphQL API |

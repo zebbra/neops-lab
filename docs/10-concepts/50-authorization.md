@@ -1,6 +1,6 @@
 ---
 title: Authorization
-description: How the lab authorizes engine calls — what the three modes are, which identities exist, where their grants are declared, and how the monitor app gets a token.
+description: How the lab authorizes engine calls — what the three modes are, which identities exist, where their grants are declared, and how the Workflow Manager calls the engine.
 tags: [concept, security]
 ---
 
@@ -25,7 +25,7 @@ Leave it on `enforce` when you want the lab to stand in for a real deployment: t
 Two more variables travel with it on the `workflow_engine` service:
 
 - `NEOPS_JWT_PUBLIC_KEY_PATH` — the SPKI PEM the engine verifies RS256 signatures against. `make lab-jwt` mints `cms/jwt/{private,public}.pem` for the CMS; the public half is mounted into the engine at `/etc/neops/jwt/public.pem`.
-- `NEOPS_CORS_ORIGINS` — the exact browser origins allowed to call the engine: the web client on `:8080` and the monitor app on `:3031`.
+- `NEOPS_CORS_ORIGINS` — the exact browser origins allowed to call the engine: the web client on `:8080`.
 
 ## Two identities
 
@@ -47,7 +47,7 @@ Two more variables travel with it on the `workflow_engine` service:
 
 All four roles carry the same CMS visibility (`default_permission` 7 and a `RoleScope` on `Global`), so the only difference between the personas is their workflow authority. Each profile's contents come from the CMS: `apply_cms_config` prints the exact flags per element as `grant_workflow_permissions` applies them.
 
-`author` and `operator` are partial profiles, so those two personas meet a `403` in the monitor app. The monitor answers one at the request that met it: the panel or the affordance reports the permission it wanted, and the rest of the page keeps working. Signing a persona out takes a request with no valid token, so even the narrowest profile reaches a usable app.
+`author` and `operator` are partial profiles, so those two personas meet a `403` in the Workflow Manager. It answers one at the request that met it: the panel or the affordance reports the permission it wanted, and the rest of the page keeps working. Signing a persona out takes a request with no valid token, so even the narrowest profile reaches a usable app.
 
 ## Where the grants are declared
 
@@ -102,19 +102,11 @@ make lab-grant ROLE=workflow-operator PROFILE=admin
     `quay.io/zebbra/neops-cms-free:develop`. The lab then runs with roles, users
     and scopes but no workflow grants — see [Running branch images](#running-branch-images).
 
-## How the monitor app gets a token
-
-The monitor app at <http://localhost:3031> holds no session of its own. The web client embeds it in an iframe (`FRONTEND_WORKFLOW_MANAGER_URL`) and relays its access token over `postMessage`; the monitor keeps it in memory only.
-
-The relay's trust anchor is `window.__NEOPS_CONFIG__.webclientOrigin`, which the lab supplies through `generated/monitor/config.js` (written by `make monitor-config`), bind-mounted over `rest/monitor-app/static/config.js`. Setting `WEBCLIENT_ORIGIN` on the service has no effect here: that variable is read by an nginx entrypoint, and this service runs the engine image with `npm run dev`. See [invariant 21](../60-development/20-invariants.md).
-
-Opening `http://localhost:3031` directly gives an unauthenticated monitor, because no web client is there to relay from. Reach it through the web client's workflow-monitor page.
-
 ## The Workflow Manager in the web client
 
 A web client image that has the Workflow Manager built in serves it at <http://localhost:8080/workflow-manager>. It calls the engine at `FRONTEND_WORKFLOW_ENGINE_URL` from the web client's own origin and sends the session's access token as the bearer token, so nothing is relayed.
 
-That image has no workflow-monitor page and relays no token. The monitor app at <http://localhost:3031> is then only the unauthenticated one described above, which the engine answers while `NEOPS_AUTHZ_MODE` is `disabled` and refuses with `401` in the other two modes.
+The web client's `/monitor` address redirects to `/workflow-manager`.
 
 ## Tokens expire, and logins are rate-limited
 

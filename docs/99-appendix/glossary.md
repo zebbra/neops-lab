@@ -16,7 +16,7 @@ containerlab
 :   The tool that runs the device containers and wires real `veth` links between them via Linux network namespaces. Driven by the generated `generated/<scenario>/clab/neops-lab.clab.json` and always invoked as `./containerlab`, which runs the official `ghcr.io/srl-labs/clab` image through the docker socket on both hosts. See [containerlab.dev](https://containerlab.dev).
 
 Control plane
-:   In this repo's vocabulary, the NeOps services on docker compose — CMS, workflow engine, monitor app, web client, worker — as opposed to the device containers, however many the selected scenario declares.
+:   In this repo's vocabulary, the NeOps services on docker compose — CMS, workflow engine, web client, worker — as opposed to the device containers, however many the selected scenario declares.
 
 Dummy link
 :   A containerlab link type that creates a real interface on one node with **no** peer. Used for ports that face something outside the lab: leaf→server, pe→customer CE, border→ISP.
@@ -32,9 +32,6 @@ FRR / FRRouting
 
 `lab-net`
 :   The docker bridge network (`172.30.0.0/24`) declared by `docker-compose.worker.yml` and used by containerlab as the devices' management network. The worker sits on it *and* on the compose default network, which is how it reaches both the engine and the devices.
-
-Monitor app
-:   The SvelteKit UI shipped inside the workflow-engine image (`/app/rest/monitor-app`), run here as the `workflow-engine-client` service on <http://localhost:3031>. Today the primary UI for workflow authoring and execution monitoring; explicitly temporary — the functionality is planned to move into the NeOps web client.
 
 `neops-lab`
 :   **This repo.** A *local* containerlab dev/demo environment. Not published, not imported by anything.
@@ -65,3 +62,6 @@ Worker
 
 Workflow
 :   A declarative YAML/JSON definition of steps executed by the engine, identified as `<package>/<name>:<version>`. `scenarios/_base/` ships one, `wf.lab.neops.io/simple_lab_discovery:1.4.0`, which every scenario inherits unless it overrides or adds to it.
+
+Workflow Manager
+:   The web client's page for workflow authoring and execution monitoring, at <http://localhost:8080/workflow-manager>. It calls the engine from the browser at `FRONTEND_WORKFLOW_ENGINE_URL`.

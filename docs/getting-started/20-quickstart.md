@@ -40,7 +40,7 @@ make local-env-init
 This is the one-time-per-environment step. In order, it:
 
 1. `touch cms_api_key.env` — the engine's `env_file` must exist before compose reads it.
-2. `docker compose pull --policy always` then `docker compose up -d` — the base stack (`docker-compose.yml`): CMS, workflow engine, monitor app, web client, Postgres, Elasticsearch, Redis (the CMS's channel layer and cache). A `wait_health` service makes `up -d` block until CMS, engine and web client report healthy.
+2. `docker compose pull --policy always` then `docker compose up -d` — the base stack (`docker-compose.yml`): CMS, workflow engine, web client, Postgres, Elasticsearch, Redis (the CMS's channel layer and cache). A `wait_health` service makes `up -d` block until CMS, engine and web client report healthy.
 3. Resolves the `neops` user's id, mints a CMS API key via `manage.py generate_api_key` and writes it into `cms_api_key.env` (an empty key fails here, not later).
 4. Runs `./apply_cms_config` — grants the `neops` user a full-permission role (`lab-admin`, `default_permission=7`) and configures the `Global` scope's columns, drill-down and dashboard.
 5. `docker compose up -d --force-recreate workflow_engine` — `env_file` changes do not trigger a recreate on their own, so the engine is restarted to pick up the new token.
@@ -75,11 +75,11 @@ When it finishes you get a banner:
 
 ```text
 Lab is up (scenario: wan-and-fabric, real links).
-  Web client:   http://localhost:8080/
-  Engine UI:    http://localhost:3031
-  Engine API:   http://localhost:3030/
-  CMS admin:    http://localhost:8001/admin/ (neops / neops)
-  CMS GraphQL:  http://localhost:8001/graphql
+  Web client:       http://localhost:8080/
+  Workflow Manager: http://localhost:8080/workflow-manager
+  Engine API:       http://localhost:3030/
+  CMS admin:        http://localhost:8001/admin/ (neops / neops)
+  CMS GraphQL:      http://localhost:8001/graphql
 ```
 
 ## 4. Populate the CMS
@@ -95,7 +95,7 @@ Runs the discovery workflow and waits for a terminal state. Covered in detail on
 | URL | What you get |
 |---|---|
 | <http://localhost:8080/> | Web client — entity browser; the devices land here after step 4 |
-| <http://localhost:3031> | Monitor app — workflow definitions and live execution monitoring |
+| <http://localhost:8080/workflow-manager> | Workflow Manager — workflow definitions and live execution monitoring |
 | <http://localhost:3030> | Workflow engine REST API |
 | <http://localhost:8001/admin/> | CMS Django admin — log in as `neops` / `neops` |
 | <http://localhost:8001/graphql> | CMS GraphQL API |

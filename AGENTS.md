@@ -2,7 +2,7 @@
 
 Local containerlab developer environment for the NeOps platform: **a scenario's
 devices with real veth wiring**, plus the full control plane (CMS, workflow
-engine, monitor app, web client, worker) on docker-compose. One command ends
+engine, web client, worker) on docker-compose. One command ends
 with that scenario's `Device` rows — each with its interfaces — visible in the
 web client.
 
@@ -218,12 +218,6 @@ Load-bearing and usually not obvious from the code:
   every mint, and `local-lab-up` mints a second one after `containerlab deploy`
   because that deploy can outlast the first. The CMS rate-limits logins to 5/m
   per IP — pass one token to many callers rather than minting per call.
-- **The monitor app's runtime config reaches it only through
-  `generated/monitor/config.js`**, which `make monitor-config` writes from
-  `LAB_WEB_PORT` and `LAB_ENGINE_PORT` and compose bind-mounts over
-  `/app/rest/monitor-app/static/config.js`. `WEBCLIENT_ORIGIN` on the service
-  does nothing here: the image's entrypoint that reads it runs under nginx, and
-  this service runs the engine image with `npm run dev`.
 - **Ports, networks and the lab name have one default each, in the Makefile**
   (`LAB_*`, exported), like `SCENARIO`; the compose files interpolate them with
   `:?` and `gen_clab_topology` refuses to run without them. Topologies stay
@@ -267,7 +261,7 @@ Load-bearing and usually not obvious from the code:
   namespace and nothing else; the cluster is shared and is never created or
   destroyed from here.
 - **The engine's logs are queryable only through the `victorialogs` service.**
-  The monitor app's log views read them back through the engine
+  The Workflow Manager's log views read them back through the engine
   (`NEOPS_LOG_BACKEND=victorialogs`); without a store the engine logs to stdout
   only and the views say "This engine stores no logs". Needs engine `v0.44.0`
   or later. The image has no shell or wget, so the service has no healthcheck
