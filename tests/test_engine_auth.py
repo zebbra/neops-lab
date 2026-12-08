@@ -181,7 +181,7 @@ def test_run_workflow_stops_polling_on_an_unauthorized_answer(monkeypatch, capsy
         "the hint leads and the permission the route wanted follows it"
     )
     assert "uuid-1" in message
-    assert run_workflow.MONITOR_URL in message
+    assert run_workflow.WORKFLOW_MANAGER_URL in message
 
 
 def test_run_workflow_reports_the_refusal_that_blocked_the_start(monkeypatch, capsys):

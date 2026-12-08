@@ -43,7 +43,7 @@ TERMINAL_SUCCESS = {"completed_ack"}
 TERMINAL_FAILURE = {"failed_safe_ack", "failed_unsafe_ack"}
 
 # Where a started execution can be followed after this script stops polling.
-MONITOR_URL = "http://localhost:3031"
+WORKFLOW_MANAGER_URL = "http://localhost:8080/workflow-manager"
 
 # Seconds one engine round trip may take; without it a half-open connection
 # blocks past `--timeout`.
@@ -106,7 +106,7 @@ def start_execution(engine_url: str, workflow: str, parameters: dict, ids: list[
         # answer was lost, and a second one would start a second execution.
         abort(
             f"lost the engine's answer to the start request ({e}); the execution may have started — "
-            f"check {MONITOR_URL} before running it again"
+            f"check {WORKFLOW_MANAGER_URL} before running it again"
         )
     return resp["uuid"]
 
@@ -123,7 +123,7 @@ def fetch_execution(engine_url: str, uuid: str, timeout: float) -> dict | None:
     except engine_http.REQUEST_ERRORS as e:
         if isinstance(e, error.HTTPError) and e.code in engine_http.UNAUTHORIZED:
             abort(
-                f"polling stopped {engine_http.refusal(e)}. Execution {uuid} keeps running; follow it at {MONITOR_URL}"
+                f"polling stopped {engine_http.refusal(e)}. Execution {uuid} keeps running; follow it at {WORKFLOW_MANAGER_URL}"
             )
         print(f"  poll failed, retrying: {e}", file=sys.stderr)
         return None

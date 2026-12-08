@@ -120,7 +120,7 @@ def test_start_reports_that_the_execution_may_exist(failure, monkeypatch, capsys
     assert calls == [1], "a start request is not idempotent and must not be retried"
     message = capsys.readouterr().err
     assert "may have started" in message
-    assert run_workflow.MONITOR_URL in message
+    assert run_workflow.WORKFLOW_MANAGER_URL in message
 
 
 def test_start_exits_2_when_the_engine_is_unreachable(monkeypatch, capsys):
