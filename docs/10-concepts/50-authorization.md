@@ -110,6 +110,12 @@ The relay's trust anchor is `window.__NEOPS_CONFIG__.webclientOrigin`, which the
 
 Opening `http://localhost:3031` directly gives an unauthenticated monitor, because no web client is there to relay from. Reach it through the web client's workflow-monitor page.
 
+## The Workflow Manager in the web client
+
+A web client image that has the Workflow Manager built in serves it at <http://localhost:8080/workflow-manager>. It calls the engine at `FRONTEND_WORKFLOW_ENGINE_URL` from the web client's own origin and sends the session's access token as the bearer token, so nothing is relayed.
+
+That image has no workflow-monitor page and relays no token. The monitor app at <http://localhost:3031> is then only the unauthenticated one described above, which the engine answers while `NEOPS_AUTHZ_MODE` is `disabled` and refuses with `401` in the other two modes.
+
 ## Tokens expire, and logins are rate-limited
 
 Access tokens last 15 minutes (`NEOPS_JWT_ACCESS_LIFETIME_MINUTES`, a CMS default this lab keeps). A token carries the grants its account held at the moment it was issued, and the engine reads them from the token alone, so a grant added or withdrawn afterwards reaches the engine at the next login and no sooner. `make local-lab-discover` polls to a 900-second ceiling, so a discovery minted at the start and still running at the end outlives its token; `run_workflow` reports that, stops polling and exits 2, not the 1 of a failed workflow. The execution itself continues — watch it in the monitor.
