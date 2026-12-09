@@ -80,7 +80,7 @@ default path pulls anonymously:
 |---|---|---|
 | `quay.io/zebbra/neops-cms-free:develop` (`.env.example` pins `2.4.0`) | `cms` | public |
 | `quay.io/zebbra/neops-web-client:develop` | `web_client` | public |
-| `quay.io/zebbra/neops-workflow-engine-preview:${NEOPS_ENGINE_TAG:-develop}` | `workflow_engine`, `workflow-engine-client` | public — the **developer preview** engine |
+| `quay.io/zebbra/neops-workflow-engine-preview:${NEOPS_ENGINE_TAG:-develop}` | `workflow_engine` | public — the **developer preview** engine |
 
 `ghcr.io/nokia/srlinux:26.3` (the SR Linux devices) and `ghcr.io/srl-labs/clab` (containerlab) are public as well.
 

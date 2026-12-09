@@ -1,4 +1,4 @@
-# Engine and monitor app share one image: the public developer preview, whose
+# The engine's image: the public developer preview, whose
 # `develop` tag the engine's CI republishes on every merge to its develop branch.
 # A scenario that needs the licensed engine, which is not public, gets its
 # repository from the Makefile (NEOPS_ENGINE_REPOSITORY).
@@ -106,10 +106,10 @@ services:
       # SPKI PEM the engine verifies Neops RS256 tokens against — the public half
       # of the keypair `make lab-jwt` mints for the CMS, mounted below.
       - NEOPS_JWT_PUBLIC_KEY_PATH=/etc/neops/jwt/public.pem
-      # Exact browser origins allowed to call this engine: the web client and
-      # the monitor app, on the host ports they are published on.
-      - NEOPS_CORS_ORIGINS=http://localhost:${LAB_WEB_PORT:?set it or drive compose through make},http://localhost:${LAB_MONITOR_PORT:?set it or drive compose through make}
-      # Log store behind the monitor app's log views; unset, the engine logs to
+      # Exact browser origins allowed to call this engine: the web client, on
+      # the host port it is published on.
+      - NEOPS_CORS_ORIGINS=http://localhost:${LAB_WEB_PORT:?set it or drive compose through make}
+      # Log store behind the Workflow Manager's log views; unset, the engine logs to
       # stdout only and the views say "This engine stores no logs".
       - NEOPS_LOG_BACKEND=victorialogs
       - NEOPS_LOG_URL=http://victorialogs:9428
@@ -135,27 +135,6 @@ services:
       # Node start + DB migrations; slower under emulation.
       start_period: 60s
 
-  workflow-engine-client:
-    <<: *workflow-engine-image
-    environment:
-      # `npm run dev` needs vite, @sveltejs/kit and svelte, which are
-      # devDependencies of rest/monitor-app; `npm install` omits
-      # devDependencies under NODE_ENV=production.
-      - NODE_ENV=development
-    ports:
-      - "${LAB_MONITOR_PORT:?set it or drive compose through make}:5173"
-    depends_on:
-      workflow_engine:
-        condition: service_healthy
-    working_dir: /app/rest/monitor-app
-    volumes:
-      # The monitor reads window.__NEOPS_CONFIG__ from this file, which
-      # `make monitor-config` writes from the published ports; see invariant
-      # 21 in docs/60-development/20-invariants.md.
-      - ./generated/monitor/config.js:/app/rest/monitor-app/static/config.js:ro
-    command: >
-      sh -c "npm install && npm run dev"
-
   web_client:
     # Override via NEOPS_WEB_CLIENT_IMAGE (e.g. a locally-built
     # neops-web-client:latest); defaults to the published develop image.
@@ -169,9 +148,6 @@ services:
       FRONTEND_GRAPHQL_ENDPOINT: "http://localhost:${LAB_CMS_PORT:?set it or drive compose through make}/graphql"
       FRONTEND_FILEAPI_ENDPOINT: "http://localhost:${LAB_CMS_PORT:?set it or drive compose through make}/"
       FRONTEND_DEVMODE: "true"
-      # Workflow manager (monitor app) served by the workflow-engine-client
-      # service above, published on host port LAB_MONITOR_PORT.
-      FRONTEND_WORKFLOW_MANAGER_URL: "http://localhost:${LAB_MONITOR_PORT:?set it or drive compose through make}"
       # The web client's own Workflow Manager (`/workflow-manager`) calls the
       # engine from the browser, on the host port the engine is published on.
       # An image without it ignores the variable.

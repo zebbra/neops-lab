@@ -41,7 +41,7 @@ Its exit code is meaningful: `0` for `completed_ack`, `1` for `failed_safe_ack` 
 
 ## Watch it happen
 
-Open the monitor app at <http://localhost:3031> while it runs — the execution appears with its step state and any failure reason. Then open the web client at <http://localhost:8080/> and browse to the device list: 15 rows, `vendor=FRRouting` for the 10 routers and `vendor=Nokia` for the 5 switches, each with its interfaces recorded.
+Open the Workflow Manager at <http://localhost:8080/workflow-manager> while it runs — the execution appears with its step state and any failure reason. Then open the web client at <http://localhost:8080/> and browse to the device list: 15 rows, `vendor=FRRouting` for the 10 routers and `vendor=Nokia` for the 5 switches, each with its interfaces recorded.
 
 The discovery function block records the device **and its interfaces** in one pass: it connects via the matching connection plugin, reads facts plus interfaces, and writes both `Device` and `Interface` rows to the CMS. Interface descriptions encode the neighbour (`leaf-01:e1/1 -> spine-01:e1/1`), and connected ports come up **UP**, because the links are real veths — not simulated state.
 

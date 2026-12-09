@@ -68,7 +68,7 @@ CLAB_MGMT_NETWORK = python3 -c 'import json, sys; print(json.load(open(sys.argv[
 # beside one that already holds the ports or the subnets, e.g.
 #   make full-e2e-test LAB_NAME=lab-b LAB_NET=lab-b-net LAB_SUBNET=10.131.0.0/24 \
 #     LAB_COMPOSE_SUBNET=10.131.1.0/24 LAB_CMS_PORT=28001 LAB_ENGINE_PORT=23030 \
-#     LAB_MONITOR_PORT=23031 LAB_WEB_PORT=28080
+#     LAB_WEB_PORT=28080
 # with COMPOSE_PROJECT_NAME set in that checkout's .env. LAB_SUBNET must be at
 # least as large as the /24 the topologies are written in; each device keeps
 # its host offset in it.
@@ -78,9 +78,8 @@ LAB_SUBNET ?= 172.30.0.0/24
 LAB_COMPOSE_SUBNET ?= 172.30.1.0/24
 LAB_CMS_PORT ?= 8001
 LAB_ENGINE_PORT ?= 3030
-LAB_MONITOR_PORT ?= 3031
 LAB_WEB_PORT ?= 8080
-export LAB_NAME LAB_NET LAB_SUBNET LAB_COMPOSE_SUBNET LAB_CMS_PORT LAB_ENGINE_PORT LAB_MONITOR_PORT LAB_WEB_PORT
+export LAB_NAME LAB_NET LAB_SUBNET LAB_COMPOSE_SUBNET LAB_CMS_PORT LAB_ENGINE_PORT LAB_WEB_PORT
 LAB_CMS_URL := http://localhost:$(LAB_CMS_PORT)
 LAB_ENGINE_URL := http://localhost:$(LAB_ENGINE_PORT)
 # The host scripts reach this lab's CMS and engine, not whatever answers on
@@ -227,13 +226,7 @@ lab-env:
 		cp .env.example .env && echo "created .env from .env.example"; \
 	fi
 
-# The monitor app's runtime config, written from the published ports so the
-# monitor calls this lab's engine and trusts this lab's web client.
-monitor-config:
-	@mkdir -p generated/monitor
-	@printf "%s\n" "window.__NEOPS_CONFIG__ = { webclientOrigin: 'http://localhost:$(LAB_WEB_PORT)', apiBaseUrl: '$(LAB_ENGINE_URL)' }" > generated/monitor/config.js
-
-local-env-init: lab-jwt scenario-resolve monitor-config
+local-env-init: lab-jwt scenario-resolve
 	touch cms_api_key.env
 	# Refresh the published images. `--ignore-pull-failures` is load-bearing: if
 	# you override a service with a locally-built tag
@@ -278,7 +271,7 @@ local-env-init: lab-jwt scenario-resolve monitor-config
 	docker compose up -d --force-recreate workflow_engine
 	docker compose up -d
 
-local-env-up: lab-jwt scenario-resolve monitor-config
+local-env-up: lab-jwt scenario-resolve
 	@if [ ! -f cms_api_key.env ]; then echo "Error: cms_api_key.env file not found. Please run 'make local-env-init' first."; exit 1; fi
 	# See the note in local-env-init about --policy always / --ignore-pull-failures.
 	docker compose pull --policy always --ignore-pull-failures
@@ -404,7 +397,7 @@ clab-suid:
 		echo "         then re-login for the group to apply."; \
 	fi
 
-local-lab-up: build-docker lab-jwt lab-env generate monitor-config
+local-lab-up: build-docker lab-jwt lab-env generate
 	@./resolve_scenario --scenario $(SCENARIO) --require-flavour clab
 	@if [ ! -f cms_api_key.env ]; then echo "Error: run 'make local-env-init' first."; exit 1; fi
 	@deployed=$$(cat $(CLAB_DEPLOYED_MARKER) 2>/dev/null || true); \
@@ -485,11 +478,11 @@ local-lab-up: build-docker lab-jwt lab-env generate monitor-config
 	@set -e; $(call WAIT_DEVICES,worker,$(DEPLOYED_PARAMS_DIR)/discover-params.json); $(WAIT_ZONE_DEVICES)
 	@echo ""
 	@echo "Lab is up (scenario: $(SCENARIO), real links)."
-	@echo "  Web client:   http://localhost:$(LAB_WEB_PORT)/"
-	@echo "  Engine UI:    http://localhost:$(LAB_MONITOR_PORT)"
-	@echo "  Engine API:   $(LAB_ENGINE_URL)/"
-	@echo "  CMS admin:    $(LAB_CMS_URL)/admin/ (neops / neops)"
-	@echo "  CMS GraphQL:  $(LAB_CMS_URL)/graphql"
+	@echo "  Web client:       http://localhost:$(LAB_WEB_PORT)/"
+	@echo "  Workflow Manager: http://localhost:$(LAB_WEB_PORT)/workflow-manager"
+	@echo "  Engine API:       $(LAB_ENGINE_URL)/"
+	@echo "  CMS admin:        $(LAB_CMS_URL)/admin/ (neops / neops)"
+	@echo "  CMS GraphQL:      $(LAB_CMS_URL)/graphql"
 	@echo "  Run 'make local-lab-discover' to populate the CMS ($(SCENARIO_DEVICE_COUNT) devices with interfaces)."
 
 local-lab-down:
@@ -540,7 +533,7 @@ local-lab-discover: generate
 	# run_workflow 300s default. Autodetection adds an SSH probe per host, so the
 	# same ceiling covers both parameter files. That ceiling outlives a 15-minute
 	# access token; a run still going at the end reports the expiry and points at
-	# the monitor.
+	# the Workflow Manager.
 	#
 	# `./apply_cms_config` runs before the mint: a token carries the permissions
 	# its account holds at login and keeps them for its whole 15-minute life, so
@@ -670,7 +663,7 @@ kind-lab-cms-config: scenario-resolve
 	./apply_cms_config
 
 .PHONY: build-docker build-docker-frr build-docker-bootstrap doctor lint format typeCheck test py39-check \
-	shell-syntax check lab-jwt lab-env clab-suid monitor-config \
+	shell-syntax check lab-jwt lab-env clab-suid \
 	scenarios scenario-resolve generate \
 	local-env-init local-env-up local-env-down local-env-prune \
 	local-lab-up local-lab-down local-lab-discover local-lab-logs full-e2e-test apply-cms-config lab-grant \

@@ -18,7 +18,7 @@ itself: the scenarios,
 the device configs, the workflow, the bootstrap sequencing and the two small
 helper images.
 
-End state: run a make target, click Run in the engine UI (or use the matching
+End state: run a make target, click Run in the Workflow Manager (or use the matching
 make target), and one `Device` row per device in the scenario (FRR
 `vendor=FRRouting`, Nokia `vendor=Nokia`) appears in the CMS — each with its
 interfaces recorded. The discovery function block records each device **and its
@@ -288,7 +288,6 @@ gen_device_configs      # per-device renderers + topology loading, reused by the
 gen_kind_manifests      # renders the FRR devices -> generated/<name>/kind/lab.yaml
 gen_kind_discover_params # discovery targets for the pods: one /32 per Service ClusterIP
 generated/<name>/       # git-ignored: scenario/ (resolved), clab/, kind/, clab runtime, deployed params
-generated/monitor/      # git-ignored: the monitor app's config.js, written by make monitor-config
 clab/probe.clab.yml     # 2-node probe to re-check containerlab deploy works
 devices/frr/            # Dockerfile (adds sshd to frrouting/frr) + entrypoint; no FRR config
 cms/jwt/                # git-ignored dev RSA keypair (make lab-jwt)
@@ -300,7 +299,7 @@ lab_token               # prints a Neops access token for the engine (NEOPS_ENGI
 run_workflow            # triggers a workflow execution and waits for a terminal state
 wait_ready              # blocks until the worker's function block has an online worker
 wait_devices            # blocks until every device in the scenario accepts SSH
-docker-compose.yml               # base stack (CMS, engine, monitor app, web client, postgres, ES, redis, victorialogs)
+docker-compose.yml               # base stack (CMS, engine, web client, postgres, ES, redis, victorialogs)
 docker-compose.worker.yml        # worker + lab_bootstrap + the lab-net network definition
 tests/                  # unit tests for the generators and the scenario overlay
 ```
@@ -362,7 +361,7 @@ without it they use the `Makefile`'s default, `wan-and-fabric`.
 | `make kind-lab-cms-config` | Points the existing `apply_cms_config` at a Kubernetes-deployed CMS through `CMS_EXEC` (reused, not reimplemented): grants the `neops` user the `lab-admin` role and seeds the `Global` scope, without which the web client shows no scope. Idempotent. Getting devices into the CMS stays discovery's job. |
 | `make kind-lab-discover` | Discovery against the pods, through the same scripts the containerlab flavour uses: publishes the workflow definition with `bootstrap/register.py`, generates one `/32` per device from the Service ClusterIPs with `./gen_kind_discover_params`, waits with `./wait_ready`, executes with `./run_workflow`. Needs a worker image that carries `global_discover_network`, and the engine reachable at `KIND_ENGINE_URL` — the offline ingress name `http://engine.neops.local` by default, so run `make -C neops-helm config-hosts` once. |
 | `make lab-env` | Copies `.env.example` to `.env` if absent, so compose has one. A prerequisite of `local-lab-up`; never overwrites an existing `.env`. |
-| `make local-env-up` / `make local-env-down` | The control plane alone — CMS, engine, monitor app, web client and their datastores — with no devices and no containerlab. |
+| `make local-env-up` / `make local-env-down` | The control plane alone — CMS, engine, web client and their datastores — with no devices and no containerlab. |
 | `make test` | `pytest tests` — unit tests for the generators and the scenario overlay, incl. that every scenario still reproduces its committed `workflow-execution-parameters/*.json` byte-for-byte. |
 | `make lint` / `make format` / `make typeCheck` | ruff / pyrefly over the repo, including the extension-less host scripts. |
 | `make py39-check` / `make shell-syntax` | The host scripts import under Python 3.9 (the stock macOS interpreter), and the bash entry points parse. |
@@ -374,11 +373,11 @@ Full reset from scratch, ending in a discovery run: `make full-e2e-test` (`local
 ## URLs
 
 - Web client: <http://localhost:8080/>
-- Engine UI: <http://localhost:3031>
+- Workflow Manager: <http://localhost:8080/workflow-manager>
 - CMS admin: <http://localhost:8001/admin/> (login `neops` / `neops`)
 - Engine REST: <http://localhost:3030>
 
-These are the defaults of `LAB_WEB_PORT`, `LAB_MONITOR_PORT`, `LAB_CMS_PORT` and
+These are the defaults of `LAB_WEB_PORT`, `LAB_CMS_PORT` and
 `LAB_ENGINE_PORT`. To run a second lab on a host where another one, or anything
 else, holds them, give it its own ports, networks and lab name on every make
 call, and its own compose project in that checkout's `.env`:
@@ -387,7 +386,7 @@ call, and its own compose project in that checkout's `.env`:
 echo COMPOSE_PROJECT_NAME=lab-b >> .env
 make full-e2e-test LAB_NAME=lab-b LAB_NET=lab-b-net \
   LAB_SUBNET=10.131.0.0/24 LAB_COMPOSE_SUBNET=10.131.1.0/24 \
-  LAB_CMS_PORT=28001 LAB_ENGINE_PORT=23030 LAB_MONITOR_PORT=23031 LAB_WEB_PORT=28080
+  LAB_CMS_PORT=28001 LAB_ENGINE_PORT=23030 LAB_WEB_PORT=28080
 ```
 
 The devices keep their host offsets in `LAB_SUBNET` (`172.30.0.11` becomes
@@ -407,7 +406,7 @@ engine gates is `NEOPS_AUTHZ_MODE` on the `workflow_engine` service. Besides
 | `operator` | `workflow-operator` | read definitions, run and abort executions |
 | `admin` | `workflow-admin` | the above, plus delete definitions and roll back |
 
-Full model, including how the monitor app is handed a token:
+Full model, including how the Workflow Manager calls the engine:
 [`docs/10-concepts/50-authorization.md`](./docs/10-concepts/50-authorization.md).
 
 ## Adding a device

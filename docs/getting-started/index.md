@@ -52,7 +52,7 @@ If any of those four words mean nothing to you yet, read on — each page below 
 
     ---
 
-    Trigger the discovery workflow, watch it in the monitor app, and see the devices and their interfaces land in the web client. Then swap the parameter file to exercise autodetection and subnet expansion.
+    Trigger the discovery workflow, watch it in the Workflow Manager, and see the devices and their interfaces land in the web client. Then swap the parameter file to exercise autodetection and subnet expansion.
 
 </div>
 

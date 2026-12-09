@@ -40,7 +40,7 @@ tags: [concept]
 
     ---
 
-    The three `NEOPS_AUTHZ_MODE` modes, the automation identity and the three personas, where their grants are declared, how the monitor app is handed a token, and how long one lasts.
+    The three `NEOPS_AUTHZ_MODE` modes, the automation identity and the three personas, where their grants are declared, how the Workflow Manager calls the engine, and how long one lasts.
 
 </div>
 

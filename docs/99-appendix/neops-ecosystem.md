@@ -21,7 +21,7 @@ Two repos in the NeOps workspace have "lab" in the name. They share **no code, n
 | **Access model** | You own the whole thing | Exclusive, FIFO-queued sessions with heartbeats |
 | **Published?** | Nothing. No wheel, no npm package, no image | PyPI package `neops-remote-lab` |
 | **Who depends on it** | Nobody | `neops-worker-sdk-py` (`neops-remote-lab>=1.3.0`) |
-| **Ships a control plane?** | Yes — CMS, engine, monitor app, web client, worker | No — devices only |
+| **Ships a control plane?** | Yes — CMS, engine, web client, worker | No — devices only |
 
 **Rule of thumb:** if you need a real device inside a `pytest` run, you want Remote Lab. If you want to click around a populated NeOps on your laptop, you want this repo.
 
@@ -38,7 +38,7 @@ graph LR
   lab["neops-lab<br/>(this repo)"]
 
   core -- "image" --> lab
-  wfe -- "image + monitor app" --> lab
+  wfe -- "image" --> lab
   wc -- "image" --> lab
   sdk -- "image + neops/fb" --> lab
 

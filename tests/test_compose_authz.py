@@ -11,7 +11,6 @@ import re
 
 LAB_DIR = pathlib.Path(__file__).resolve().parents[1]
 COMPOSE = (LAB_DIR / "docker-compose.yml").read_text()
-MAKEFILE = (LAB_DIR / "Makefile").read_text()
 PORT_VAR = r"\$\{(LAB_[A-Z]+_PORT):\?[^}]*\}"
 
 # src/config.ts rejects anything else at load, naming the accepted values.
@@ -64,7 +63,7 @@ def test_engine_authz_mode_is_one_the_engine_accepts():
 def test_cors_origins_name_published_ports():
     """Each allowed origin points at a port this compose file publishes.
 
-    The browser reaches the engine from the web client and the monitor app, so
+    The browser reaches the engine from the web client, so
     an origin naming a port no service publishes can never be an origin the
     engine is called from.
     """
@@ -94,32 +93,3 @@ def test_engine_answers_the_web_client_origin():
     assert web_ports, "web_client publishes no port"
     allowed = [var for origin in origins for var in re.findall(rf"^http://localhost:{PORT_VAR}$", origin)]
     assert web_ports[0] in allowed, f"NEOPS_CORS_ORIGINS lists no origin on {web_ports[0]}"
-
-
-def test_monitor_config_is_mounted_where_the_app_reads_it():
-    """`static/config.js` is the assets path src/app.html loads at boot."""
-    monitor = _service("workflow-engine-client")
-    target = "./generated/monitor/config.js:/app/rest/monitor-app/static/config.js:ro"
-    assert any(line.strip() == f"- {target}" for line in monitor), f"no mount of {target}"
-
-
-def test_monitor_relays_from_the_origin_the_web_client_publishes():
-    """webclientOrigin is the trust anchor of the token relay, so it has to be
-    the origin the browser actually loaded the web client from."""
-    match = re.search(r"webclientOrigin: 'http://localhost:\$\((LAB_[A-Z]+_PORT)\)'", MAKEFILE)
-    assert match, "make monitor-config sets no webclientOrigin"
-    assert match.group(1) in _host_ports(_service("web_client")), f"web_client publishes no {match.group(1)}"
-
-
-def test_monitor_calls_the_engine_this_lab_publishes():
-    """Left to its compile-time default the monitor calls :3030, which on a
-    host running a second lab is the other lab's engine."""
-    assert "apiBaseUrl: '$(LAB_ENGINE_URL)'" in MAKEFILE
-    assert "LAB_ENGINE_URL := http://localhost:$(LAB_ENGINE_PORT)" in MAKEFILE
-    assert "LAB_ENGINE_PORT" in _host_ports(_service("workflow_engine"))
-
-
-def test_monitor_service_installs_its_dev_dependencies():
-    """`npm run dev` resolves vite and @sveltejs/kit from rest/monitor-app's
-    devDependencies, which `npm install` omits under NODE_ENV=production."""
-    assert _env(_service("workflow-engine-client"), "NODE_ENV") == "development"
