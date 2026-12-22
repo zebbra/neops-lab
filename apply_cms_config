@@ -11,8 +11,8 @@
 #   get_or_create match the seeded scope and update it in place, so the lab ends
 #   up with exactly one scope.
 #   Caveat: the seeded `Global` has always_update_on_restart=True, so a CMS
-#   restart resets its columns/filters to the image defaults (but NOT
-#   dashboard_configuration, which init_scopes never writes). Re-run this script
+#   restart resets its columns/filters to the image defaults (but NOT its
+#   dashboards, which init_scopes never writes). Re-run this script
 #   (or `make local-env-init`) after a CMS restart to re-apply the lab columns.
 #
 # Why this can't be done purely via GraphQL:
@@ -54,12 +54,15 @@ CMS_EXEC=${CMS_EXEC:-docker compose exec -T cms}
 # in two ways because the CMS reseeds part of the `Global` scope on every
 # `manage.py` invocation:
 #
-#   * dashboard_configuration -> set via `manage.py shell`. The CMS's init_scopes
-#     (run in a background thread on every AppConfig.ready(), i.e. every manage.py
-#     command) rewrites the seeded scope's columns/filters/drilldown, but it
-#     NEVER touches dashboard_configuration, so a shell write for it is stable.
-#     It is a JSONField (assign a dict) and is passed into the container
-#     base64-encoded (multi-line JSON gets mangled through `exec -e`).
+#   * dashboard_configuration.json -> applied via `manage.py shell`. The CMS's
+#     init_scopes (run in a background thread on every AppConfig.ready(), i.e.
+#     every manage.py command) rewrites the seeded scope's
+#     columns/filters/drilldown, but it NEVER touches dashboards, so a shell
+#     write for them is stable. A CMS with versioned dashboards stores each entry
+#     as a shared dashboard, saved as the `neops` user through the same service
+#     GraphQL uses; an older one takes the file as Scope.dashboard_configuration.
+#     It is passed into the container base64-encoded (multi-line JSON gets
+#     mangled through `exec -e`).
 #   * table columns + location drill-down -> set via the GraphQL scopesUpsert
 #     mutation as the LAST step, AFTER all manage.py blocks. Writing them through
 #     the already-running server avoids the init_scopes race that a shell write
@@ -125,13 +128,43 @@ import base64
 import json
 import os
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from neops.core.models import Scope
+
+try:
+    from neops.core import dashboards
+except ImportError:
+    # The CMS predates versioned dashboards.
+    dashboards = None
 
 
 def _decode(var):
     """Decode a base64 env var back to the original JSON text."""
     return base64.b64decode(os.environ[var]).decode("utf-8")
+
+
+def _seed_dashboard(actor, scope, position, entry):
+    """Create the entry's shared dashboard, or save a new version when its cards changed."""
+    from neops.core.models.dashboard import Dashboard
+
+    route = entry["urlPath"]
+    current = Dashboard.objects.filter(scope=scope, owner__isnull=True, route_key=route).first()
+    if current is None:
+        navigation = {key: value for key, value in entry.items() if key not in ("urlPath", "config")}
+        return dashboards.create_dashboard(
+            actor,
+            scope.id,
+            entry["config"],
+            visibility="shared",
+            route_key=route,
+            position=position,
+            navigation=navigation,
+        )
+    if current.trashed_at is not None:
+        current = dashboards.restore_trashed_dashboard(actor, current.id, current.trashed_at)
+    # Unchanged cards return the current version, so a re-run adds no history.
+    return dashboards.save_dashboard(actor, current.id, current.current_revision.number, entry["config"])
 
 
 # Target the image-seeded `Global` scope (get_or_create matches it) so the lab
@@ -146,19 +179,34 @@ scope.show_groups = True
 scope.show_interfaces = True
 scope.show_clients = True
 scope.show_topology = True
-# dashboard_configuration is a JSONField; assign a parsed dict. init_scopes never
-# rewrites this field, so a shell write is stable (unlike the columns, which are
-# applied via GraphQL below). Columns are intentionally NOT set here.
-scope.dashboard_configuration = json.loads(_decode("DASHBOARD"))
+# init_scopes never rewrites dashboards, so a shell write is stable (unlike the
+# columns, which are applied via GraphQL below). Columns are intentionally NOT
+# set here.
+config = json.loads(_decode("DASHBOARD"))
+if dashboards is None:
+    scope.dashboard_configuration = config
 scope.save()
 print(f"  scope: {scope.name!r} (id={scope.id}) created={scope_created}")
-print(f"    dashboards: {len(scope.dashboard_configuration.get('entries', []))}")
 
 # The admin role as compose and Helm make it: write on Global and on the
 # permission elements core lists (network-zones among them), held by the user.
 # It needs the Global scope above, and refuses a role another user already holds.
 # A CMS older than neops-core 2.4.0 has no such command, and the lab pins 2.4.0.
 call_command("bootstrap_admin_role", user=os.environ["USERNAME"], role=os.environ["ROLE_NAME"])
+
+# After the role: a shared dashboard needs its write on `dashboard-admin`.
+if dashboards is None:
+    print(f"  dashboards: {len(config['entries'])} on the scope")
+else:
+    actor = get_user_model().objects.get(username=os.environ["USERNAME"])
+    for position, entry in enumerate(config["entries"]):
+        revision = _seed_dashboard(actor, scope, position, entry)
+        print(f"  dashboard: {entry['urlPath']!r} version {revision.number}")
+    # No service call sets a scope's first default, and Scope.save() leaves this
+    # column alone, hence update().
+    scope.refresh_from_db()
+    navigation = {**scope.dashboard_navigation, "version": config["version"], "mainDashboard": config["mainDashboard"]}
+    Scope.objects.filter(pk=scope.pk).update(dashboard_navigation=navigation)
 PYSCRIPT
 
 # The lab devices use platforms `frr` and `srl`, which are not part of the CMS's
@@ -295,9 +343,7 @@ fi
 # Apply table columns + location drill-down via GraphQL, AFTER the manage.py
 # blocks above. init_scopes (which runs on every manage.py command) resets these
 # columns on the seeded `Global` scope, so writing them through the running
-# server as the last step is what makes them stick. (dashboard_configuration is
-# not settable via this image's scopesUpsert mutation, hence the shell write
-# above.)
+# server as the last step is what makes them stick.
 echo
 echo "==> Applying scope columns + drill-down via GraphQL scopesUpsert (scope id=$SCOPE_ID)"
 CMS_URL="$CMS_URL" NEOPS_CMS_TOKEN="$NEOPS_CMS_TOKEN" SCOPE_ID="$SCOPE_ID" SCOPE_DIR="$SCOPE_DIR" \
