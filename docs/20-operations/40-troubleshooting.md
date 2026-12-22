@@ -331,7 +331,7 @@ Idempotent, and a prerequisite of `local-env-init` / `local-env-up` — so this 
 
 **Symptom:** the web client's device table is back to default columns after a CMS restart.
 
-**Cause:** the CMS image seeds a scope named `Global` on every startup with `always_update_on_restart=True`, and `init_scopes` runs on *every* `manage.py` invocation — rewriting the seeded scope's columns, filters and drill-down. `dashboard_configuration` is not affected; `init_scopes` never writes it.
+**Cause:** the CMS image seeds a scope named `Global` on every startup with `always_update_on_restart=True`, and `init_scopes` runs on *every* `manage.py` invocation — rewriting the seeded scope's columns, filters and drill-down. Dashboards are not affected; `init_scopes` never writes them.
 
 **Fix:**
 

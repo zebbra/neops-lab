@@ -346,7 +346,8 @@ depends on:
 - the **CMS GraphQL mutation `scopesUpsert`**, the `neops.core.models` ORM
   shape used by `apply_cms_config` (`NetworkZone` for a scenario with zones),
   and core's `bootstrap_admin_role` command, which gives `lab-admin` write on
-  `Global` and on `network-zones` the way compose and Helm do.
+  `Global`, on `network-zones` and on `dashboard-admin` (if the CMS has it) the way
+  compose and Helm do.
 
 ## AI Agent Guidance
 
