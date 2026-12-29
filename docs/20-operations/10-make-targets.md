@@ -147,15 +147,15 @@ A separate flavour that runs the FRR devices as pods in a local KIND cluster. It
 !!! warning "Re-run `apply-cms-config` after a CMS restart"
     The CMS image seeds a scope named `Global` on every startup with
     `always_update_on_restart=True`, so a restart resets its columns and
-    filters to the image defaults. `dashboard_configuration` is *not* reset —
-    `init_scopes` never writes it. Re-run `make apply-cms-config` to reapply
+    filters to the image defaults. Dashboards are *not* reset:
+    `init_scopes` never writes them. Re-run `make apply-cms-config` to reapply
     the lab's columns and drill-down.
 
 ### What `apply_cms_config` does
 
-It grants the `neops` user a full-permission role (`lab-admin`, `default_permission=7`, with write on `Global` and on `network-zones`) through core's `bootstrap_admin_role`, and applies the scenario's `cms/permissions.json` — every declared role gets `default_permission=7` and a `RoleScope` on `Global`, every declared user gets its roles and a password equal to its username, and each role's workflow grant profile is applied through the CMS's own `manage.py grant_workflow_permissions`. See [Authorization](../10-concepts/50-authorization.md).
+It grants the `neops` user a full-permission role (`lab-admin`, `default_permission=7`, with write on `Global`, on `network-zones` and, when the CMS has versioned dashboards, on `dashboard-admin`) through core's `bootstrap_admin_role`, and applies the scenario's `cms/permissions.json` — every declared role gets `default_permission=7` and a `RoleScope` on `Global`, every declared user gets its roles and a password equal to its username, and each role's workflow grant profile is applied through the CMS's own `manage.py grant_workflow_permissions`. See [Authorization](../10-concepts/50-authorization.md).
 
-It also configures the `Global` scope from the JSON files under `generated/$(SCENARIO)/scenario/scope/Global/` — table columns for devices, interfaces, clients and groups, a location drill-down schema, and a dashboard configuration. Those files, and `cms/permissions.json`, come from `scenarios/_base/` unless the scenario overrides one; edit them there, not in `generated/`.
+It also configures the `Global` scope from the JSON files under `generated/$(SCENARIO)/scenario/scope/Global/` — table columns for devices, interfaces, clients and groups, a location drill-down schema, and the scope's dashboards. A CMS with versioned dashboards gets each one as a shared dashboard and a new version whenever its JSON changed; an older CMS gets them on the scope. Those files, and `cms/permissions.json`, come from `scenarios/_base/` unless the scenario overrides one; edit them there, not in `generated/`.
 
 It is **bash, not Python**, and it uses `manage.py shell` rather than GraphQL for the seeding steps: `roleUpsert` / `scopesUpsert` / `roleScopeUpsert` all gate on permissions the freshly-bootstrapped `neops` user does not yet have. Table columns and drill-down *are* written through GraphQL, deliberately **last**, because the CMS's `init_scopes` runs on every `manage.py` invocation and would otherwise overwrite a shell write.
 
